@@ -44,9 +44,10 @@ parse_dates = [
 def run(pg_user, pg_pass, pg_host, pg_port, pg_db, year, month, target_table, chunksize):
     """Ingest NYC taxi data into PostgreSQL database."""
     prefix = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow'
-    url = f'{prefix}/yellow_tripdata_{year}-{month:02d}.csv.gz'
+    url = prefix + '/yellow_tripdata_' + year + '-' + str(month).zfill(2) + '.csv.gz'
 
     engine = create_engine(f'postgresql+psycopg://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}')
+    conn = engine.connect()
 
     df_iter = pd.read_csv(
         url,
@@ -60,16 +61,16 @@ def run(pg_user, pg_pass, pg_host, pg_port, pg_db, year, month, target_table, ch
 
     for df_chunk in tqdm(df_iter):
         if first:
-            df_chunk.head(0).to_sql(
+            df_chunk.head(1).to_sql(
                 name=target_table,
-                con=engine,
+                con=conn,
                 if_exists='replace'
             )
             first = False
 
         df_chunk.to_sql(
             name=target_table,
-            con=engine,
+            con=conn,
             if_exists='append'
         )
 
