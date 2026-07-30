@@ -44,7 +44,7 @@ parse_dates = [
 def run(pg_user, pg_pass, pg_host, pg_port, pg_db, year, month, target_table, chunksize):
     """Ingest NYC taxi data into PostgreSQL database."""
     prefix = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow'
-    url = prefix + '/yellow_tripdata_' + year + '-' + str(month).zfill(2) + '.csv.gz'
+    url = prefix + '/yellow_tripdata_' + str(year) + '-' + str(month).zfill(2) + '.csv.gz'
 
     engine = create_engine(f'postgresql+psycopg://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}')
     conn = engine.connect()
@@ -74,5 +74,11 @@ def run(pg_user, pg_pass, pg_host, pg_port, pg_db, year, month, target_table, ch
             if_exists='append'
         )
 
+    conn.commit()
+
 if __name__ == '__main__':
-    run()
+    try:
+        run()
+    except Exception as exc:
+        click.echo(f'[ingest_data] failed: {exc}', err=True)
+        raise SystemExit(1)
